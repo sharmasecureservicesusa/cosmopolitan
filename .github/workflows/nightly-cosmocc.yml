@@ -1,9 +1,5 @@
 name: Nightly cosmocc
-on:
-  schedule:
-    # https://crontab.guru/#37_4_*_*_*
-    - cron: "37 4 * * *"
-  workflow_dispatch:
+on: workflow_dispatch
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: true
