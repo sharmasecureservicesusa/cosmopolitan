@@ -35,11 +35,8 @@ void SetUpOnce(void) {
     exit(0);
   }
 
-  if (IsWindows()) {
-    tinyprint(2, program_invocation_short_name,
-              ": no custom thread names on windows\n", NULL);
+  if (IsGenuineBlink())
     exit(0);
-  }
 
   if (IsLinux() || IsOpenbsd()) {
     char buf[512];

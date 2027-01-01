@@ -100,7 +100,6 @@ ARFLAGS = rcsD
 ZFLAGS ?=
 XARGS ?= xargs -P4 -rs8000
 DOT ?= dot
-CLANG = clang
 TMPDIR = o/tmp
 AR = $(BOOTSTRAP)/ar.ape
 CP = $(BOOTSTRAP)/cp.ape
@@ -134,10 +133,10 @@ endif
 
 ifneq ($(findstring aarch64,$(MODE)),)
 ARCH = aarch64
-HOSTS ?= pi pi5 studio freebsdarm
+HOSTS ?= armpit.local pi5.lan
 else
 ARCH = x86_64
-HOSTS ?= freebsd xnu win10 luna netbsd
+HOSTS ?= rat.lan beast.lan
 endif
 
 ZIPOBJ_FLAGS += -a$(ARCH)
@@ -149,19 +148,26 @@ export MODE
 export SOURCE_DATE_EPOCH
 export TMPDIR
 
-COSMOCC = .cosmocc/5.0.0
+COSMOCC = .cosmocc/5.1.0
 BOOTSTRAP = $(COSMOCC)/bin
 TOOLCHAIN = $(COSMOCC)/bin/$(ARCH)-linux-cosmo-
-DOWNLOAD := $(shell build/download-cosmocc.sh $(COSMOCC) 5.0.0 a452a98100902479a8f36eda9c2b5f99556784127799609b01bb4cffc345efe0)
+DOWNLOAD := $(shell build/download-cosmocc.sh $(COSMOCC) 5.1.0 5b315854a1700760dbb9bd4b0278e924b55cbc368d233cce429c7e6d0ea2ca69)
 
 IGNORE := $(shell $(MKDIR) $(TMPDIR))
 
-ifeq ($(ARCH), x86_64)
-TLSCC = $(BOOTSTRAP)/tlscc
+ifeq ($(ARCH),x86_64)
+ifeq ($(UNAME_M),aarch64)
+EMULATE = blink
+endif
+ifeq ($(UNAME_M),arm64)
+EMULATE = blink
+endif
 endif
 
+TLSCC = $(BOOTSTRAP)/tlscc
 AS = $(TOOLCHAIN)as
 CC = $(TLSCC) $(TOOLCHAIN)gcc
+CLANG = $(TLSCC) $(COSMOCC)/libexec/clang --target=$(ARCH)
 CXX = $(TLSCC) $(TOOLCHAIN)g++
 CXXFILT = $(TOOLCHAIN)c++filt
 LD = $(TOOLCHAIN)ld.bfd
@@ -264,9 +270,9 @@ include libc/mem/BUILD.mk			#─┐
 include third_party/gdtoa/BUILD.mk		# ├──DYNAMIC RUNTIME
 include third_party/nsync/mem/BUILD.mk		# │  You can now use stdio
 include libc/proc/BUILD.mk			# │  You can now use threads
-include libc/dlopen/BUILD.mk			# │  You can now use processes
-include third_party/libunwind/BUILD.mk		# |  You can finally call malloc()
-include libc/thread/BUILD.mk			# │
+include third_party/libunwind/BUILD.mk		# │  You can now use processes
+include libc/thread/BUILD.mk			# |  You can finally call malloc()
+include libc/dlopen/BUILD.mk			# │
 include third_party/zlib/BUILD.mk		# │
 include third_party/haclstar/BUILD.mk		# │
 include libc/stdio/BUILD.mk			# │
@@ -347,9 +353,6 @@ include third_party/zip/BUILD.mk
 include third_party/xxhash/BUILD.mk
 include third_party/unzip/BUILD.mk
 include tool/build/lib/BUILD.mk
-include third_party/chibicc/BUILD.mk
-include third_party/chibicc/test/BUILD.mk
-include third_party/python/BUILD.mk
 include tool/build/BUILD.mk
 include tool/curl/BUILD.mk
 include third_party/qemu/BUILD.mk
@@ -566,17 +569,6 @@ o/cosmocc.h.txt: Makefile libc $(MAKEFILES) $(call uniq,$(foreach x,$(HDRS) $(IN
 COSMOPOLITAN_H_ROOT_HDRS =						\
 	libc/integral/normalize.inc					\
 	$(foreach x,$(COSMOPOLITAN_H_PKGS),$($(x)_HDRS))
-
-o/cosmopolitan.html: private .SANDBOXED = 0
-o/cosmopolitan.html:							\
-		o/$(MODE)/third_party/chibicc/chibicc.dbg		\
-		$(filter-out %.s,$(foreach x,$(COSMOPOLITAN_OBJECTS),$($(x)_SRCS)))	\
-		$(filter-out %.cpp,$(filter-out %.cc,$(SRCS)))				\
-		$(HDRS)
-	$(file >$(TMPDIR)/$(subst /,_,$@),$(filter-out %.cpp,$(filter-out %.cc,$(filter-out %.s,$(foreach x,$(COSMOPOLITAN_OBJECTS),$($(x)_SRCS))))))
-	o/$(MODE)/third_party/chibicc/chibicc.dbg -J		\
-		-fno-common -include libc/integral/normalize.inc -o $@	\
-		-DCOSMO @$(TMPDIR)/$(subst /,_,$@)
 
 $(SRCS):					\
 	libc/integral/normalize.inc		\

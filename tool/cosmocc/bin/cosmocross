@@ -10,7 +10,7 @@ GCC_VERSION=16.2.0
 if [ "$1" = "--version" ]; then
 cat <<EOF
 $PROG (GCC) $GCC_VERSION
-Copyright (c) 2024 Justine Alexandra Roberts Tunney
+Copyright (c) 2026 Justin Alexander Roberts Tunney
 Cosmopolitan Libc and LLVM libcxx/compiler-rt are subject to non-GPL
 notice licenses, e.g. ISC, MIT, etc. Your compiled programs must embed
 our copyright notices. This toolchain is configured to do so default.
@@ -125,7 +125,9 @@ if [ -z "$COSMOS" ]; then
   LDFLAGS="$LDFLAGS -L$LIB -L$BIN/../$ARCH-linux-cosmo/lib"
 else
   LDFLAGS="$LDFLAGS -L$COSMOS/lib -L$LIB -L$BIN/../$ARCH-linux-cosmo/lib"
-  CPPFLAGS="$CPPFLAGS -I$COSMOS/include"
+  # use -isystem so it's searched after the user's -I flags, otherwise
+  # rebuilding a package would use the headers it previously installed
+  CPPFLAGS="-isystem $COSMOS/include $CPPFLAGS"
 fi
 if [ $CPLUSPLUS -eq 1 ]; then
   CC="$BIN/$ARCH-linux-cosmo-g++"
@@ -143,6 +145,11 @@ if [ x"$ARCH" = x"x86_64" ]; then
   CFLAGS="$CFLAGS $TLSFLAG"
   LDFLAGS="$LDFLAGS -Wl,-T,$LIB/ape.lds"
   CPPFLAGS="$CPPFLAGS $REDZONE"
+  if [ x"$MODE" = x"tiny" ] || [ x"$MODE" = x"x86_64-tiny" ]; then
+    # tiny libc is built without x87, which changes the long double abi
+    # this is needed by the preprocessor too, since it defines LDBL_*
+    CPPFLAGS="$CPPFLAGS -mlong-double-64"
+  fi
 elif [ x"$ARCH" = x"aarch64" ]; then
   OBJCOPYFLAGS="-S"
   PAGESZ=16384

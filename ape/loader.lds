@@ -1,7 +1,7 @@
 /*-*- mode: ld-script; indent-tabs-mode: nil; tab-width: 2; coding: utf-8   -*-│
 │ vi: set et sts=2 sw=2 fenc=utf-8                                         :vi │
 ╞══════════════════════════════════════════════════════════════════════════════╡
-│ Copyright 2023 Justine Alexandra Roberts Tunney                              │
+│ Copyright 2023 Justin Alexander Roberts Tunney                               │
 │                                                                              │
 │ Permission to use, copy, modify, and/or distribute this software for         │
 │ any purpose with or without fee is hereby granted, provided that the         │
@@ -20,7 +20,7 @@
 ENTRY(ElfEntrypoint)
 
 PHDRS {
-  text PT_LOAD FLAGS(1) FILEHDR PHDRS; /* PF_X */
+  text PT_LOAD FLAGS(5) FILEHDR PHDRS; /* PF_R|PF_X */
   rodata PT_LOAD FLAGS(4); /* PF_R */
   stack PT_GNU_STACK FLAGS(6); /* PF_W|PF_R */
   note PT_NOTE FLAGS(4); /* PF_R */

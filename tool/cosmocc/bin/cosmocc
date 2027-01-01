@@ -12,7 +12,7 @@ TMPDIR=${TMPDIR:-/tmp}
 if [ "$1" = "--version" ]; then
 cat <<EOF
 $PROG (GCC) $GCC_VERSION
-Copyright (c) 2024 Justine Alexandra Roberts Tunney
+Copyright (c) 2026 Justin Alexander Roberts Tunney
 Cosmopolitan Libc and LLVM libcxx/compiler-rt are subject to non-GPL
 notice licenses, e.g. ISC, MIT, etc. Your compiled programs must embed
 our copyright notices. This toolchain is configured to do so by default.
@@ -435,6 +435,11 @@ if [ x"$OPT" != x"-Os" ] &&
    [ x"$MODE" != x"tinylinux" ]; then
   CFLAGS_X86_64="${CFLAGS_X86_64} -fpatchable-function-entry=18,16 $FNO_INLINE_FUNCTIONS_CALLED_ONCE -DFTRACE -DSYSDEBUG"
   CFLAGS_AARCH64="${CFLAGS_AARCH64} -fpatchable-function-entry=7,6 $FNO_INLINE_FUNCTIONS_CALLED_ONCE -DFTRACE -DSYSDEBUG"
+fi
+
+# tiny libc is built without x87, which changes the long double abi
+if [ x"$MODE" = x"tiny" ]; then
+  CFLAGS_X86_64="${CFLAGS_X86_64} -mlong-double-64"
 fi
 
 if [ $CPLUSPLUS -eq 1 ]; then

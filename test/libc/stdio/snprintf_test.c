@@ -16,6 +16,7 @@
 │ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR             │
 │ PERFORMANCE OF THIS SOFTWARE.                                                │
 ╚─────────────────────────────────────────────────────────────────────────────*/
+#include "libc/math.h"
 #include "libc/runtime/fenv.h"
 #include "libc/stdio/stdio.h"
 #include "libc/str/str.h"
@@ -35,6 +36,9 @@ static void check_single_double(const char *fmt, const char *expected_str,
 
 static void check_single_long_double(const char *fmt, const char *expected_str,
                                      long double value) {
+#if defined(NOGDTOA) && LDBL_MANT_DIG != 53
+  return;  // tiny mode doesn't support float128
+#endif
   char buf[30] = {0};
   int i = snprintf(buf, sizeof(buf), fmt, value);
 
@@ -45,8 +49,12 @@ static void check_single_long_double(const char *fmt, const char *expected_str,
     ASSERT_EQ('\0', buf[i++]);
 }
 
-void check_single_long_double_arr_allowed(
-    const char *fmt, const char *allowed_strs[], long double value) {
+void check_single_long_double_arr_allowed(const char *fmt,
+                                          const char *allowed_strs[],
+                                          long double value) {
+#if defined(NOGDTOA) && LDBL_MANT_DIG != 53
+  return;  // tiny mode doesn't support float128
+#endif
   char buf[30] = {0};
   int res = snprintf(buf, sizeof(buf), fmt, value);
 
@@ -54,9 +62,9 @@ void check_single_long_double_arr_allowed(
     if (strlen(allowed_strs[i]) == res && strcmp(allowed_strs[i], buf) == 0)
       return;
 
-  printf("Failed to find matching str for %`'s, allowed strs:\n", buf);
+  printf("Failed to find matching str for %`s, allowed strs:\n", buf);
   for (size_t i = 0; allowed_strs[i] != NULL; ++i)
-    printf("- %`'s\n", allowed_strs[i]);
+    printf("- %`s\n", allowed_strs[i]);
   fflush(stdout);
   ASSERT_EQ(false, true);
 }
@@ -217,6 +225,8 @@ TEST(snprintf, testLongDoubleEConversionSpecifier) {
   check_single_long_double("%Le", "1.234568e+06", 1234567.8L);
 }
 
+// tiny mode printf() only rounds to nearest
+#ifndef NOGDTOA
 TEST(snprintf, testLongDoubleRounding) {
   int previous_rounding = fegetround();
   ASSERT_EQ(0, fesetround(FE_DOWNWARD));
@@ -230,12 +240,15 @@ TEST(snprintf, testLongDoubleRounding) {
 
   ASSERT_EQ(0, fesetround(previous_rounding));
 }
+#endif
 
 void check_a_conversion_specifier_double_prec_1(const char *expected_str,
                                                 double value) {
   check_single_double("%.1a", expected_str, value);
 }
 
+// tiny mode printf() only rounds to nearest
+#ifndef NOGDTOA
 TEST(snprintf, testAConversionSpecifierRounding) {
   int previous_rounding = fegetround();
 
@@ -247,6 +260,7 @@ TEST(snprintf, testAConversionSpecifierRounding) {
 
   ASSERT_EQ(0, fesetround(previous_rounding));
 }
+#endif
 
 // This test specifically checks that we round to even, accordingly to IEEE
 // rules
@@ -268,12 +282,11 @@ TEST(snprintf, testAConversionSpecifier) {
 
   check_single_double("%.1a", "0x2.0p+0", 1.999);
   const char *acceptable_results1[] = {"0x1.0p+1", "0x2.0p+0", NULL};
-  check_single_long_double_arr_allowed(
-      "%.1La", acceptable_results1, 1.999L);
+  check_single_long_double_arr_allowed("%.1La", acceptable_results1, 1.999L);
 }
 
 TEST(snprintf, testApostropheFlag) {
-  check_single_int("%'d", "10000000", 10000000);
+  check_single_int("%'d", "10'000'000", 10000000);
 }
 
 TEST(snprintf, testUppercaseBConversionSpecifier) {

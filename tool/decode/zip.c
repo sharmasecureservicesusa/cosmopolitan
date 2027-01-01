@@ -327,7 +327,7 @@ void ShowExtras(uint8_t *lf, uint8_t *extras, uint16_t extrassize,
 void ShowLocalFileHeader(uint8_t *lf, uint16_t idx) {
   printf("\n/\t%s #%hu (%zu %s @ %#lx)\n", "local file", idx + 1,
          ZIP_LFILE_HDRSIZE(lf), "bytes", lf - map);
-  show(".ascii", format(b1, "%`'.*s", 4, lf), "magic");
+  show(".ascii", format(b1, "%`.*s", 4, lf), "magic");
   show(".byte",
        firstnonnull(findnamebyid(kZipEraNames, ZIP_LFILE_VERSIONNEED(lf)),
                     gc(xasprintf("%d", ZIP_LFILE_VERSIONNEED(lf)))),
@@ -361,7 +361,7 @@ void ShowLocalFileHeader(uint8_t *lf, uint16_t idx) {
       format(b1, "%s (%hu %s)", "extrasize", ZIP_LFILE_EXTRASIZE(lf), "bytes"));
   printf("0:");
   show(".ascii",
-       format(b1, "%`'s",
+       format(b1, "%`s",
               gc(strndup(ZIP_LFILE_NAME(lf), ZIP_LFILE_NAMESIZE(lf)))),
        "name");
   printf("1:");
@@ -375,7 +375,7 @@ void ShowLocalFileHeader(uint8_t *lf, uint16_t idx) {
 void ShowCentralFileHeader(uint8_t *cf) {
   printf("\n/\t%s (%zu %s @ %#lx)\n", "central directory file header",
          ZIP_CFILE_HDRSIZE(cf), "bytes", cf - map);
-  show(".ascii", format(b1, "%`'.*s", 4, cf), "magic");
+  show(".ascii", format(b1, "%`.*s", 4, cf), "magic");
   show(".byte", gc(xasprintf("%d", ZIP_CFILE_VERSIONMADE(cf))),
        "zip version made");
   show(".byte",
@@ -426,14 +426,14 @@ void ShowCentralFileHeader(uint8_t *cf) {
   }
   printf("0:");
   show(".ascii",
-       format(b1, "%`'s",
+       format(b1, "%`s",
               gc(strndup(ZIP_CFILE_NAME(cf), ZIP_CFILE_NAMESIZE(cf)))),
        "name");
   printf("1:");
   ShowExtras(cf, ZIP_CFILE_EXTRA(cf), ZIP_CFILE_EXTRASIZE(cf), false);
   printf("2:");
   show(".ascii",
-       format(b1, "%`'.*s", ZIP_CFILE_COMMENTSIZE(cf), ZIP_CFILE_COMMENT(cf)),
+       format(b1, "%`.*s", ZIP_CFILE_COMMENTSIZE(cf), ZIP_CFILE_COMMENT(cf)),
        "comment");
   printf("3:\n");
 }
@@ -441,7 +441,7 @@ void ShowCentralFileHeader(uint8_t *cf) {
 void ShowCentralDirHeader32(uint8_t *cd) {
   printf("\n/\t%s (%zu %s @ %#lx)\n", "end of central directory header",
          ZIP_CDIR_HDRSIZE(cd), "bytes", cd - map);
-  show(".ascii", format(b1, "%`'.*s", 4, cd), "magic");
+  show(".ascii", format(b1, "%`.*s", 4, cd), "magic");
   show(".short", format(b1, "%hd", ZIP_CDIR_DISK(cd)), "disk");
   show(".short", format(b1, "%hd", ZIP_CDIR_STARTINGDISK(cd)), "startingdisk");
   show(".short", format(b1, "%hu", ZIP_CDIR_RECORDSONDISK(cd)),
@@ -460,7 +460,7 @@ void ShowCentralDirHeader32(uint8_t *cd) {
 void ShowCentralDirHeader64(uint8_t *cd) {
   printf("\n/\t%s (%zu %s @ %#lx)\n", "zip64 end of central directory header",
          ZIP_CDIR64_HDRSIZE(cd), "bytes", cd - map);
-  show(".ascii", format(b1, "%`'.*s", 4, cd), "magic");
+  show(".ascii", format(b1, "%`.*s", 4, cd), "magic");
   show(".quad", format(b1, "%lu", ZIP_CDIR64_HDRSIZE(cd) - 12), "hdr size");
   show(".short", format(b1, "%hd", ZIP_CDIR64_VERSIONMADE(cd)), "version made");
   show(".short", format(b1, "%hd", ZIP_CDIR64_VERSIONNEED(cd)), "version need");
@@ -477,31 +477,10 @@ void ShowCentralDirHeader64(uint8_t *cd) {
   cd += ZIP_CDIR64_HDRSIZE(cd);
   printf("\n/\t%s (%zu %s)\n", "zip64 end of central directory locator",
          kZipCdir64LocatorSize, "bytes");
-  show(".ascii", format(b1, "%`'.*s", 4, cd), "magic");
+  show(".ascii", format(b1, "%`.*s", 4, cd), "magic");
   show(".long", format(b1, "%d", READ32LE(cd + 4)), "startingdisk");
   show(".quad", format(b1, "0x%lx", READ64LE(cd + 4 + 4)), "eocd64 offset");
   show(".long", format(b1, "%d", READ32LE(cd + 4 + 4 + 8)), "totaldisks");
-}
-
-int IsZipEocd32(const uint8_t *p, size_t n, size_t i) {
-  size_t offset;
-  if (i > n || n - i < kZipCdirHdrMinSize)
-    return kZipErrorEocdOffsetOverflow;
-  if (READ32LE(p + i) != kZipCdirHdrMagic)
-    return kZipErrorEocdMagicNotFound;
-  if (i + ZIP_CDIR_HDRSIZE(p + i) > n)
-    return kZipErrorEocdSizeOverflow;
-  if (ZIP_CDIR_DISK(p + i) != ZIP_CDIR_STARTINGDISK(p + i))
-    return kZipErrorEocdDiskMismatch;
-  if (ZIP_CDIR_RECORDSONDISK(p + i) != ZIP_CDIR_RECORDS(p + i))
-    return kZipErrorEocdRecordsMismatch;
-  if (ZIP_CDIR_RECORDS(p + i) * kZipCfileHdrMinSize > ZIP_CDIR_SIZE(p + i))
-    return kZipErrorEocdRecordsOverflow;
-  if (ckd_add(&offset, ZIP_CDIR_OFFSET(p + i), ZIP_CDIR_SIZE(p + i)))
-    return kZipErrorEocdOffsetSizeOverflow;
-  if (offset > i)
-    return kZipErrorCdirOffsetPastEocd;
-  return kZipOk;
 }
 
 uint8_t *GetZipCdir32(const uint8_t *p, long n) {

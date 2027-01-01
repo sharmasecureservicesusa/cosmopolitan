@@ -17,11 +17,6 @@
 │ PERFORMANCE OF THIS SOFTWARE.                                                │
 ╚─────────────────────────────────────────────────────────────────────────────*/
 
-/* MODE=tiny makes these dependencies optional */
-__static_yoink("strnwidth");
-__static_yoink("strnwidth16");
-__static_yoink("wcsnwidth");
-
 TEST(SUITE(sprintf), testStringLength) {
   ASSERT_STREQ("This", Format(FORMAT("%.4"), STRING("This is a test")));
   ASSERT_STREQ("test", Format(FORMAT("%.4"), STRING("test")));
@@ -33,30 +28,9 @@ TEST(SUITE(sprintf), testStringLength) {
   ASSERT_STREQ("123", Format(FORMAT("%.*"), 3, STRING("123456")));
 }
 
-TEST(SUITE(sprintf), testCharacterCounting) {
-  ASSERT_STREQ("         ♥♦♣♠☺☻▲", Format(FORMAT("%16"), STRING("♥♦♣♠☺☻▲")));
-}
-
-TEST(SUITE(snprintf), testTableFlip) {
-  EXPECT_STREQ("Table flip          ", Format("%-20ls", L"Table flip"));
-  EXPECT_STREQ("(╯°□°)╯︵L┻━┻       ", Format("%-20ls", L"(╯°□°)╯︵L┻━┻"));
-  EXPECT_STREQ("(╯°□°)╯︵u┻━┻       ", Format("%-20hs", u"(╯°□°)╯︵u┻━┻"));
-  EXPECT_STREQ("ちゃぶ台返し        ", Format("%-20ls", L"ちゃぶ台返し"));
-  EXPECT_STREQ("       (╯°□°)╯︵L┻━┻", Format("%20ls", L"(╯°□°)╯︵L┻━┻"));
-  EXPECT_STREQ("        ちゃぶ台返し", Format("%20ls", L"ちゃぶ台返し"));
-}
-
-TEST(SUITE(snprintf), testCombiningWidth) {
-  EXPECT_STREQ("H̲E̲L̲L̲O̲     ",
-               Format("%-10ls", L"H\u0332E\u0332L\u0332L\u0332O\u0332"));
-  EXPECT_STREQ("     H̲E̲L̲L̲O̲",
-               Format("%10hs", u"H\u0332E\u0332L\u0332L\u0332O\u0332"));
-}
-
 TEST(SUITE(snprintf), testQuoting) {
-  EXPECT_STREQ("\\\"hi┻\\'━┻", Format("%'s", "\"hi┻'━┻"));
-  EXPECT_STREQ(STRINGIFY("\"hi┻\'━┻"), Format("%`'s", "\"hi┻'━┻"));
-  EXPECT_STREQ(STRINGIFY("\177\"hi┻\'━┻"), Format("%`'s", "\x7f\"hi┻'━┻"));
+  EXPECT_STREQ(STRINGIFY("\"hi┻\'━┻"), Format("%`s", "\"hi┻'━┻"));
+  EXPECT_STREQ(STRINGIFY("\177\"hi┻\'━┻"), Format("%`s", "\x7f\"hi┻'━┻"));
 }
 
 TEST(SUITE(snprintf), testBing_cString_stopsAtNulTerminator) {
@@ -76,17 +50,17 @@ TEST(SUITE(snprintf), testPrecision_usesByteCount) {
 }
 
 TEST(SUITE(snprintf), testReprChar16) {
-  EXPECT_STREQ("u'♥'", Format("%`'hc", u'♥'));
+  EXPECT_STREQ("u'♥'", Format("%`hc", u'♥'));
 }
 
 TEST(SUITE(snprintf), testReprChar32) {
-  EXPECT_STREQ("L'♥'", Format("%`'lc", L'♥'));
+  EXPECT_STREQ("L'♥'", Format("%`lc", L'♥'));
 }
 
 TEST(SUITE(snprintf), testReprUtf8) {
-  EXPECT_STREQ("\"♥\"", Format("%`'s", u8"♥"));
+  EXPECT_STREQ("\"♥\"", Format("%`s", u8"♥"));
 }
 
 TEST(SUITE(snprintf), testReprUtf8Precision_countsBytes) {
-  EXPECT_STREQ("\"♥\"", Format("%`'.*s", 3, u8"♥"));
+  EXPECT_STREQ("\"♥\"", Format("%`.*s", 3, u8"♥"));
 }

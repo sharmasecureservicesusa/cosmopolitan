@@ -38,9 +38,11 @@
 
 #define DUB(i) (union Dub){i}.x
 
-#define DUBBLE(a, b, c, d, e)             \
-  {                                       \
-    { 0x##e, 0x##d, 0x##c, 0x##b, 0x##a } \
+#define DUBBLE(a, b, c, d, e)           \
+  {                                     \
+    {                                   \
+      0x##e, 0x##d, 0x##c, 0x##b, 0x##a \
+    }                                   \
   }
 
 char buf[128];
@@ -94,8 +96,8 @@ TEST(printf, double) {
     if (strcmp(Vd[i].s, buf)) {
       fprintf(stderr,
               "TEST FAILED\n"
-              "EXPECT_STREQ(%`'s, FMT(%`'s, DUB(0x%016lx)))\n"
-              "     BUT GOT %`'s\n",
+              "EXPECT_STREQ(%`s, FMT(%`s, DUB(0x%016lx)))\n"
+              "     BUT GOT %`s\n",
               Vd[i].s, Vd[i].f, Vd[i].i, buf);
       testlib_incrementfailed();
     }
@@ -147,9 +149,6 @@ static const struct {
 };
 
 TEST(printf, longdouble) {
-  if (IsGenuineBlink()) {
-    return;  // TODO(jart): long double precision in blink
-  }
   int i;
   for (i = 0; i < ARRAYLEN(Vx); ++i) {
     ++g_testlib_ran;
@@ -157,8 +156,8 @@ TEST(printf, longdouble) {
     if (strcmp(Vx[i].s, buf)) {
       fprintf(stderr,
               "TEST FAILED\n"
-              "\t{%`'s, %`'s, DUBBLE(%x, %x, %x, %x, %x)}\n"
-              "\t→%`'s\n",
+              "\t{%`s, %`s, DUBBLE(%x, %x, %x, %x, %x)}\n"
+              "\t→%`s\n",
               Vx[i].s, Vx[i].f, Vx[i].u.i[4], Vx[i].u.i[3], Vx[i].u.i[2],
               Vx[i].u.i[1], Vx[i].u.i[0], buf);
       testlib_incrementfailed();
